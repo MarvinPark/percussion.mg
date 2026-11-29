@@ -1,5 +1,4 @@
-import * as XLSX from "xlsx";
-
+import ExcelJS from "exceljs";
 export const SALES_IMPORT_TEMPLATE_HEADERS = [
   "구분",
   "판매일",
@@ -17,34 +16,37 @@ export const SALES_IMPORT_TEMPLATE_HEADERS = [
   "비고",
 ] as const;
 
-export function buildSalesImportTemplateWorkbook() {
-  const sheet = XLSX.utils.aoa_to_sheet([[...SALES_IMPORT_TEMPLATE_HEADERS]]);
+export const SALES_IMPORT_REQUIRED_HEADERS = new Set<string>([
+  "판매일",
+  "SKU",
+  "수량",
+  "판매단가",
+  "결제수단",
+]);
 
-  sheet["!cols"] = [
-    { wch: 10 },
-    { wch: 12 },
-    { wch: 28 },
-    { wch: 12 },
-    { wch: 14 },
-    { wch: 6 },
-    { wch: 10 },
-    { wch: 12 },
-    { wch: 14 },
-    { wch: 10 },
-    { wch: 14 },
-    { wch: 24 },
-    { wch: 8 },
-    { wch: 20 },
-  ];
+const COLUMN_WIDTHS = [10, 12, 28, 12, 14, 6, 10, 12, 14, 10, 14, 24, 8, 20];
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "매출일괄등록");
-  return workbook;
-}
+export async function createSalesImportTemplateBuffer(): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("매출일괄등록");
 
-export function downloadSalesImportTemplate(fileName = "매출_일괄등록_양식.xlsx") {
-  const workbook = buildSalesImportTemplateWorkbook();
-  XLSX.writeFile(workbook, fileName);
+  SALES_IMPORT_TEMPLATE_HEADERS.forEach((header, index) => {
+    const cell = sheet.getCell(1, index + 1);
+    cell.value = header;
+    cell.font = {
+      bold: true,
+      color: {
+        argb: SALES_IMPORT_REQUIRED_HEADERS.has(header) ? "FFFF0000" : "FF000000",
+      },
+    };
+    cell.alignment = { vertical: "middle", horizontal: "center" };
+    sheet.getColumn(index + 1).width = COLUMN_WIDTHS[index] ?? 12;
+  });
+
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(buffer);
 }
 
 export function normalizeImportPaymentLabel(value: string) {

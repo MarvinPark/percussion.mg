@@ -106,6 +106,7 @@ function isGuideOrHeaderRow(row: Record<string, unknown>) {
   const firstCell = String(Object.values(row)[0] ?? "").trim();
   if (firstCell.startsWith("※")) return true;
   if (pickString(row, "제품명") === "제품명") return true;
+  if (pickString(row, "SKU") === "SKU") return true;
   return false;
 }
 
@@ -116,11 +117,12 @@ function mapTemplateRow(
   if (isGuideOrHeaderRow(row)) return null;
 
   const productName = pickString(row, "제품명");
-  if (!productName) return null;
-
   const managementNo = pickString(row, "관리번호");
   const importModelName = pickString(row, "모델명");
   const sellerProductCode = pickString(row, "SKU", "자체품목코드");
+
+  if (!sellerProductCode && !productName) return null;
+
   const productOption = pickString(row, "옵션");
   const orderNo = managementNo || `행-${index + 1}`;
   const quantity = Math.max(1, Math.round(pickNumber(row, "수량")));
@@ -131,7 +133,7 @@ function mapTemplateRow(
       orderNo,
       productNo: importModelName,
       sellerProductCode,
-      productOption: productOption || productName,
+      productOption: productOption || productName || sellerProductCode,
     }),
     importFormat: "template",
     mallName: "",
@@ -386,7 +388,12 @@ export function parseCafe24OrdersFile(
             .filter((row): row is ParsedCafe24OrderRow => row !== null);
 
     if (rows.length === 0) {
-      return { error: "등록 가능한 행을 찾지 못했습니다." };
+      return {
+        error:
+          format === "template"
+            ? "등록 가능한 행을 찾지 못했습니다. SKU 또는 제품명이 있는 행을 입력했는지 확인해 주세요."
+            : "등록 가능한 행을 찾지 못했습니다.",
+      };
     }
 
     return { rows, format };

@@ -24,7 +24,6 @@ import {
 } from "@/lib/cafe24-orders/parse-orders-file";
 import type { SalesImportFileFormat } from "@/lib/cafe24-orders/types";
 import {
-  downloadSalesImportTemplate,
   matchPaymentMethodIdByName,
 } from "@/lib/sales-import-template";
 import type {
@@ -638,8 +637,9 @@ export default function Cafe24ExcelImportPanel({
           </p>
           <p className="mt-1 text-xs text-blue-800/80 dark:text-blue-200/80">
             매출 일괄등록 양식 또는 카페24·Brightsound 주문 엑셀(CSV/XLSX)을
-            업로드해 등록합니다. 제품·결제수단은 미리보기에서 확인·수정할 수
-            있습니다.
+            업로드해 등록합니다. 양식 헤더는 <span className="text-red-600">빨간색 필수</span>,
+            검은색 선택입니다. SKU만 넣어도 등록 제품명·모델명을 재고에서
+            불러옵니다.
           </p>
         </div>
         <button
@@ -701,14 +701,13 @@ export default function Cafe24ExcelImportPanel({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => downloadSalesImportTemplate()}
+            <a
+              href="/api/sales/excel-template"
               className={`${buttonClass} shrink-0 gap-1.5`}
             >
               <ExcelIcon />
               양식 다운로드
-            </button>
+            </a>
           </div>
 
           <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">

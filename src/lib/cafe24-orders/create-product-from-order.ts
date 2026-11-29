@@ -43,7 +43,7 @@ export async function createProductFromCafe24Order(
     .from("products")
     .insert({
       sku,
-      product_name: order.productName.trim() || "미등록 상품",
+      product_name: order.productName.trim() || sku || "미등록 상품",
       model_name: modelName || sku,
       supplier,
       product_option: productOption,

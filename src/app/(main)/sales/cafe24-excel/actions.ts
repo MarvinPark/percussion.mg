@@ -12,6 +12,7 @@ import {
   resolveManualProductMatch,
 } from "@/lib/marketplace-product-loader";
 import {
+  enrichSalesImportRowFromProduct,
   matchProductForMarketplaceOrder,
   type ProductMatchCandidate,
 } from "@/lib/marketplace-product-match";
@@ -211,8 +212,12 @@ function buildPreviewItems(
       importModelName: row.importModelName,
     });
 
+    const displayRow = matched
+      ? enrichSalesImportRowFromProduct(row, matched)
+      : row;
+
     return {
-      ...row,
+      ...displayRow,
       matchedProductId: matched?.id ?? null,
       matchedProductName: matched?.product_name ?? null,
       matchedProductModelName: matched?.model_name ?? null,

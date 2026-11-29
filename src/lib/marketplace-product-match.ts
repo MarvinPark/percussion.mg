@@ -1,3 +1,5 @@
+import type { ParsedCafe24OrderRow } from "@/lib/cafe24-orders/types";
+
 export type ProductMatchCandidate = {
   id: string;
   sku: string;
@@ -7,6 +9,18 @@ export type ProductMatchCandidate = {
   purchase_price: number;
   sale_price: number;
 };
+
+export function enrichSalesImportRowFromProduct(
+  row: ParsedCafe24OrderRow,
+  product: ProductMatchCandidate,
+): ParsedCafe24OrderRow {
+  return {
+    ...row,
+    productName: row.productName.trim() || product.product_name,
+    importModelName: row.importModelName.trim() || product.model_name,
+    sellerProductCode: row.sellerProductCode.trim() || product.sku,
+  };
+}
 
 export function matchProductForMarketplaceOrder(
   products: ProductMatchCandidate[],
