@@ -29,6 +29,7 @@ import {
   type CardFeePercent,
 } from "@/lib/quote-card-pricing";
 import { getModifierInfo, requirePermission } from "@/lib/profile";
+import { getTodayIsoDate } from "@/lib/tax-invoice-dates";
 import { createInlineProduct } from "@/lib/inline-product-create";
 import { toQuoteProductOption } from "@/lib/inline-product-create-shared";
 import {
@@ -640,6 +641,7 @@ export async function convertQuoteToSale(
     roundingUnit?: AmountRoundingUnit;
     roundingMode?: AmountRoundingMode;
     purchaseQuantities?: Record<string, number>;
+    /** @deprecated 서버는 전환일(오늘, KST)로 저장합니다. */
     soldAt?: string;
   },
 ) {
@@ -711,11 +713,7 @@ export async function convertQuoteToSale(
 
   const nonStockCategories = await fetchNonStockCategoryNames(supabase);
 
-  const soldAtInput = options?.soldAt?.trim();
-  if (soldAtInput !== undefined && !soldAtInput) {
-    return { error: "판매 날짜를 입력해 주세요." };
-  }
-  const soldAt = soldAtInput || new Date().toISOString().slice(0, 10);
+  const soldAt = getTodayIsoDate();
   const stockNote = `견적 매출전환${quote.customer_name ? ` — ${quote.customer_name}` : ""}`;
   const quoteItems = sortQuoteItems([...(quote.quote_items ?? [])]);
   const cardFeePercent = options?.cardFeePercent ?? 0;
