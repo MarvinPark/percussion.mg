@@ -233,7 +233,7 @@ export default function QuoteConvertDialog({
             onCardFeePercentChange={setCardFeePercent}
             onRoundingUnitChange={setRoundingUnit}
             onRoundingModeChange={setRoundingMode}
-            helperText="손님에게 청구할 카드 추가 요율입니다. 견적 합계에 더한 뒤 금액 단위·처리를 적용하며, 차액은 마지막 제품에 반영됩니다."
+            helperText="손님에게 청구할 카드 추가 요율입니다. 견적 합계에 더한 뒤 금액 단위·처리를 적용하며, 차액은 품목 판매금액 비율로 나눕니다."
           />
         </div>
 
@@ -286,7 +286,7 @@ export default function QuoteConvertDialog({
           {pricingPreview.delta !== 0 ? (
             <div className="flex items-center justify-between gap-3">
               <dt className="text-zinc-600 dark:text-zinc-400">
-                차액 (마지막 제품 반영)
+                차액 (품목 비율 반영)
               </dt>
               <dd className="font-semibold text-zinc-700 dark:text-zinc-300">
                 {pricingPreview.delta > 0 ? "+" : ""}

@@ -56,7 +56,57 @@ export function calculateCardPaymentTotal(
   return applyAmountRounding(withFee, roundingUnit, roundingMode);
 }
 
-/** 견적 합계 기준 카드결제 금액 (견적서 하단과 동일). 차액은 마지막 제품 줄에 반영. */
+/**
+ * 카드 청구 차액을 줄 판매금액 비율로 나눕니다. 반환값의 합은 delta와 같습니다.
+ * 판매금액이 0인 줄에는 배분하지 않습니다.
+ */
+export function allocateDeltaByLineTotals(
+  lineTotals: number[],
+  delta: number,
+): number[] {
+  const count = lineTotals.length;
+  if (count === 0) return [];
+
+  const target = Math.round(delta);
+  if (target === 0) return lineTotals.map(() => 0);
+  if (count === 1) return [target];
+
+  const sign = target < 0 ? -1 : 1;
+  const magnitude = Math.abs(target);
+  const weights = lineTotals.map((total) => Math.max(0, Math.round(total)));
+  const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
+
+  if (weightSum <= 0) {
+    const base = Math.trunc(magnitude / count);
+    const shares = Array.from({ length: count }, () => base);
+    shares[count - 1] = magnitude - base * (count - 1);
+    return shares.map((share) => share * sign);
+  }
+
+  const exact = weights.map((weight) => (magnitude * weight) / weightSum);
+  const shares = exact.map((value) => Math.floor(value));
+  let remainder = magnitude - shares.reduce((sum, share) => sum + share, 0);
+  const order = exact
+    .map((value, index) => ({
+      index,
+      fraction: value - Math.floor(value),
+    }))
+    .sort((left, right) => {
+      if (right.fraction !== left.fraction) return right.fraction - left.fraction;
+      return left.index - right.index;
+    });
+
+  let cursor = 0;
+  while (remainder > 0) {
+    shares[order[cursor % order.length].index] += 1;
+    remainder -= 1;
+    cursor += 1;
+  }
+
+  return shares.map((share) => share * sign);
+}
+
+/** 견적 합계 기준 카드결제 금액 (견적서 하단과 동일). 차액은 품목 금액 비율로 나눕니다. */
 export function resolveQuoteConvertPricing(
   quoteTotal: number,
   cardFeePercent: CardFeePercent,
@@ -144,7 +194,7 @@ export function calculateInvoiceDocumentTotal(
   ).documentTotal;
 }
 
-/** 거래명세서: 합계 기준 카드 금액(견적서·매출전환과 동일). 차액은 마지막 줄에 반영. */
+/** 거래명세서: 합계 기준 카드 금액(견적서·매출전환과 동일). 차액은 품목 금액 비율로 나눕니다. */
 export function resolveInvoiceDocumentPricing(
   items: {
     rounded_unit_price: number;
@@ -188,14 +238,18 @@ export function resolveInvoiceDocumentPricing(
     roundingUnit,
     roundingMode,
   );
-  const lastIndex = items.length - 1;
+  const lineTotals = items.map((item) => {
+    const quantity = Math.max(0, item.quantity);
+    return Math.round(item.line_total ?? item.rounded_unit_price * quantity);
+  });
+  const lineDeltas = allocateDeltaByLineTotals(lineTotals, delta);
 
   const linePricing = items.map((item, index) => {
     const quantity = Math.max(0, item.quantity);
     const baseUnit = Math.round(item.rounded_unit_price);
-    const isLastLine = index === lastIndex;
+    const lineDelta = lineDeltas[index] ?? 0;
 
-    if (!isLastLine || delta === 0) {
+    if (lineDelta === 0) {
       return {
         adjustedUnitPrice: baseUnit,
         adjustedLineTotal: baseUnit * quantity,
@@ -205,7 +259,7 @@ export function resolveInvoiceDocumentPricing(
     const adjustedUnitPrice = adjustUnitSalePriceForLineDelta({
       quantity,
       unitSalePrice: baseUnit,
-      delta,
+      delta: lineDelta,
     });
 
     return {

@@ -23,6 +23,7 @@ import {
   AMOUNT_ROUNDING_MODE_OPTIONS,
   AMOUNT_ROUNDING_UNIT_OPTIONS,
   adjustUnitSalePriceForLineDelta,
+  allocateDeltaByLineTotals,
   resolveQuoteConvertPricing,
   type AmountRoundingMode,
   type AmountRoundingUnit,
@@ -730,6 +731,14 @@ export async function convertQuoteToSale(
     roundingUnit,
     roundingMode,
   );
+  const lineDeltas = allocateDeltaByLineTotals(
+    quoteItems.map((item) => {
+      const quantity = Math.max(0, Math.round(Number(item.quantity) || 0));
+      const unitSalePrice = Math.round(Number(item.sale_unit_price) || 0);
+      return unitSalePrice * quantity;
+    }),
+    pricingDelta,
+  );
   const cardPricingNote =
     cardFeePercent > 0 || actualFeeRate > 0
       ? (() => {
@@ -788,7 +797,6 @@ export async function convertQuoteToSale(
   for (let index = 0; index < quoteItems.length; index += 1) {
     const item = quoteItems[index];
     const lineNumber = index + 1;
-    const isLastLine = index === quoteItems.length - 1;
 
     if (!item.product_id) {
       return {
@@ -798,12 +806,13 @@ export async function convertQuoteToSale(
 
     const quantity = Math.round(Number(item.quantity) || 0);
     const baseUnitSalePrice = Math.round(Number(item.sale_unit_price) || 0);
+    const lineDelta = lineDeltas[index] ?? 0;
     const unit_sale_price =
-      isLastLine && pricingDelta !== 0
+      lineDelta !== 0
         ? adjustUnitSalePriceForLineDelta({
             quantity,
             unitSalePrice: baseUnitSalePrice,
-            delta: pricingDelta,
+            delta: lineDelta,
           })
         : baseUnitSalePrice;
     const unit_purchase_price = Math.round(Number(item.purchase_price) || 0);
