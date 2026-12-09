@@ -14,6 +14,7 @@ import {
   previewCafe24ExcelImport,
 } from "@/app/(main)/sales/cafe24-excel/actions";
 import Cafe24ExcelProductCreateModal from "@/components/cafe24-excel-product-create-modal";
+import InlineProductCreateModal from "@/components/inline-product-create-modal";
 import { ExcelIcon } from "@/components/excel-icon";
 import PaymentMethodCombobox from "@/components/payment-method-combobox";
 import PriceInput from "@/components/price-input";
@@ -31,6 +32,7 @@ import type {
   Cafe24ExcelImportResult,
   ParsedCafe24OrderRow,
 } from "@/lib/cafe24-orders/types";
+import { toSaleProductOption } from "@/lib/inline-product-create-shared";
 import { formatKRW } from "@/lib/sales-calculator";
 import { formatLinkedProductDisplayLabel } from "@/lib/product-search";
 import {
@@ -286,6 +288,10 @@ export default function Cafe24ExcelImportPanel({
   );
   const [createModalItem, setCreateModalItem] =
     useState<Cafe24ExcelImportPreviewItem | null>(null);
+  const [productCreate, setProductCreate] = useState<{
+    lineId: string;
+    query: string;
+  } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPreviewPending, startPreviewTransition] = useTransition();
@@ -1039,6 +1045,12 @@ export default function Cafe24ExcelImportPanel({
                                       Boolean(item.matchedProductId),
                                     )
                                   }
+                                  onRegisterProduct={(query) =>
+                                    setProductCreate({
+                                      lineId: item.lineId,
+                                      query,
+                                    })
+                                  }
                                 />
                               )}
                             </td>
@@ -1152,6 +1164,23 @@ export default function Cafe24ExcelImportPanel({
             </div>
           ) : null}
         </div>
+      ) : null}
+
+      {productCreate ? (
+        <InlineProductCreateModal
+          context="sale"
+          initialModelName={productCreate.query}
+          onClose={() => setProductCreate(null)}
+          onCreated={(product) => {
+            const line = items.find(
+              (entry) => entry.lineId === productCreate.lineId,
+            );
+            if (line) {
+              handleProductCreated(line, toSaleProductOption(product));
+            }
+            setProductCreate(null);
+          }}
+        />
       ) : null}
 
       {createModalItem ? (

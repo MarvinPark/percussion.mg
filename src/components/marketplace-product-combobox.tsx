@@ -26,6 +26,7 @@ type MarketplaceProductComboboxProps = {
   disabled?: boolean;
   onSelect: (product: SaleProductOption) => void;
   onClear: () => void;
+  onRegisterProduct?: (query: string) => void;
   nextFocusRef?: RefObject<HTMLInputElement | null>;
 };
 
@@ -63,6 +64,7 @@ export default function MarketplaceProductCombobox({
   disabled = false,
   onSelect,
   onClear,
+  onRegisterProduct,
   nextFocusRef,
 }: MarketplaceProductComboboxProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -213,6 +215,19 @@ export default function MarketplaceProductCombobox({
     isEditing &&
     trimmedQuery.length > 0 &&
     trimmedQuery !== displayLabel;
+  const showRegisterOption =
+    Boolean(onRegisterProduct) &&
+    trimmedQuery.length > 0 &&
+    !isSearching &&
+    results.length === 0 &&
+    showDropdown;
+
+  function handleRegister() {
+    if (!onRegisterProduct || !trimmedQuery) return;
+    onRegisterProduct(trimmedQuery);
+    setIsOpen(false);
+    setIsEditing(false);
+  }
 
   function handleSelectHighlighted() {
     const product = results[highlightIndex];
@@ -250,6 +265,20 @@ export default function MarketplaceProductCombobox({
         {isSearching ? (
           <li className="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
             검색 중...
+          </li>
+        ) : showRegisterOption ? (
+          <li>
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={handleRegister}
+              className="block w-full px-4 py-2.5 text-left text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
+            >
+              + 제품등록
+              <span className="mt-0.5 block text-xs font-normal text-zinc-500">
+                「{trimmedQuery}」 검색 결과 없음 · 새 제품 등록
+              </span>
+            </button>
           </li>
         ) : results.length === 0 ? (
           <li className="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
@@ -323,6 +352,11 @@ export default function MarketplaceProductCombobox({
             if (showDropdown && !isSearching && results.length > 0) {
               event.preventDefault();
               handleSelectHighlighted();
+              return;
+            }
+            if (showRegisterOption) {
+              event.preventDefault();
+              handleRegister();
             }
             return;
           }
