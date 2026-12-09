@@ -8,10 +8,7 @@ import EditableProductCell from "@/components/editable-product-cell";
 import KeyStockStarToggle from "@/components/key-stock-star-toggle";
 import ResizableHeaderCell from "@/components/resizable-header-cell";
 import TablePageSizeSelect from "@/components/table-page-size-select";
-import TableRowSizeControl, {
-  fontControlBoxClass,
-  fontControlButtonClass,
-} from "@/components/table-row-size-control";
+import TableRowSizeControl from "@/components/table-row-size-control";
 import ProductInlineRegisterPanel from "@/components/product-inline-register-panel";
 import InlineProductCreateModal from "@/components/inline-product-create-modal";
 import { useProductColumnOrder } from "@/hooks/use-product-column-order";
@@ -427,7 +424,6 @@ export default function ProductsList({
   selectionToolbar,
 }: ProductsListProps) {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [showInlineRegister, setShowInlineRegister] = useState(false);
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [focusTarget, setFocusTarget] = useState<TableFocusState | null>(null);
@@ -1142,32 +1138,13 @@ export default function ProductsList({
                 onChange={onPageSizeChange}
               />
             ) : null}
-            {!readOnly ? (
-              <div className={fontControlBoxClass}>
-                <button
-                  type="button"
-                  aria-label="제품 등록"
-                  aria-pressed={showInlineRegister}
-                  onClick={() => setShowInlineRegister((current) => !current)}
-                  className={`${fontControlButtonClass} border-r border-zinc-300 px-2 dark:border-zinc-600 ${
-                    showInlineRegister
-                      ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                      : ""
-                  }`}
-                >
-                  제품등록
-                </button>
-              </div>
-            ) : null}
             <TableRowSizeControl value={rowFontSize} onChange={setRowFontSize} />
           </div>
-          {showInlineRegister && !readOnly ? (
+          {!readOnly ? (
             <ProductInlineRegisterPanel
-              onClose={() => setShowInlineRegister(false)}
               onOpenPopup={() => setRegisterModalOpen(true)}
               onRegistered={(productId) => {
                 onProductRegistered?.(productId);
-                setShowInlineRegister(false);
               }}
             />
           ) : null}
@@ -1259,7 +1236,6 @@ export default function ProductsList({
           onClose={() => setRegisterModalOpen(false)}
           onCreated={(product) => {
             setRegisterModalOpen(false);
-            setShowInlineRegister(false);
             onProductRegistered?.(product.id);
           }}
         />

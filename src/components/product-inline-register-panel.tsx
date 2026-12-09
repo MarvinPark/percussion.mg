@@ -17,7 +17,6 @@ const submitButtonClass =
   "inline-flex h-[26px] shrink-0 items-center justify-center rounded border border-blue-600 bg-blue-600 px-2 text-[11px] leading-none font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-500 dark:bg-blue-500";
 
 type ProductInlineRegisterPanelProps = {
-  onClose: () => void;
   onOpenPopup: () => void;
   onRegistered?: (productId: string) => void;
 };
@@ -36,7 +35,6 @@ const EMPTY_FORM = {
 };
 
 export default function ProductInlineRegisterPanel({
-  onClose,
   onOpenPopup,
   onRegistered,
 }: ProductInlineRegisterPanelProps) {
@@ -210,9 +208,6 @@ export default function ProductInlineRegisterPanel({
               className={actionButtonClass}
             >
               팝업
-            </button>
-            <button type="button" onClick={onClose} className={actionButtonClass}>
-              닫기
             </button>
           </div>
         </div>
