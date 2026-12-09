@@ -6,7 +6,7 @@ export const SALES_IMPORT_TEMPLATE_HEADERS = [
   "모델명",
   "SKU",
   "수량",
-  "판매단가",
+  "소비자가",
   "결제수단",
   "거래처",
   "고객명",
@@ -20,7 +20,7 @@ export const SALES_IMPORT_REQUIRED_HEADERS = new Set<string>([
   "판매일",
   "SKU",
   "수량",
-  "판매단가",
+  "소비자가",
   "결제수단",
 ]);
 

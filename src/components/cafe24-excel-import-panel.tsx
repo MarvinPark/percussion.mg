@@ -639,7 +639,8 @@ export default function Cafe24ExcelImportPanel({
             매출 일괄등록 양식 또는 카페24·Brightsound 주문 엑셀(CSV/XLSX)을
             업로드해 등록합니다. 양식 헤더는 <span className="text-red-600">빨간색 필수</span>,
             검은색 선택입니다. SKU만 넣어도 등록 제품명·모델명을 재고에서
-            불러옵니다.
+            불러옵니다. 소비자가·상품구매금액은 수량을 이미 곱한 금액이라,
+            등록할 때 수량으로 다시 곱하지 않습니다.
           </p>
         </div>
         <button

@@ -23,6 +23,39 @@ function pickNumber(row: Record<string, unknown>, key: string) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function pickPresentNumber(row: Record<string, unknown>, keys: string[]) {
+  for (const key of keys) {
+    if (!Object.prototype.hasOwnProperty.call(row, key)) continue;
+    const value = row[key];
+    if (value === null || value === undefined || String(value).trim() === "") {
+      continue;
+    }
+    return Math.max(0, Math.round(pickNumber(row, key)));
+  }
+  return null;
+}
+
+/** 수량 포함 금액을 개당 판매단가로 나눕니다. 수량이 1이면 금액 그대로입니다. */
+export function unitPriceFromInclusiveTotal(lineTotal: number, quantity: number) {
+  const total = Math.max(0, Math.round(lineTotal));
+  const qty = Math.max(1, Math.round(quantity) || 1);
+  if (qty === 1) return total;
+  return Math.round(total / qty);
+}
+
+function resolveImportedUnitSalePrice(
+  row: Record<string, unknown>,
+  quantity: number,
+  options: { lineTotalKeys: string[]; unitKeys?: string[] },
+) {
+  const lineTotal = pickPresentNumber(row, options.lineTotalKeys);
+  if (lineTotal !== null) {
+    return unitPriceFromInclusiveTotal(lineTotal, quantity);
+  }
+  const unit = pickPresentNumber(row, options.unitKeys ?? []);
+  return unit ?? 0;
+}
+
 function parseSoldAt(value: unknown) {
   if (typeof value === "number" && Number.isFinite(value)) {
     const parsed = XLSX.SSF.parse_date_code(value);
@@ -126,7 +159,9 @@ function mapTemplateRow(
   const productOption = pickString(row, "옵션");
   const orderNo = managementNo || `행-${index + 1}`;
   const quantity = Math.max(1, Math.round(pickNumber(row, "수량")));
-  const unitSalePrice = Math.max(0, Math.round(pickNumber(row, "판매단가")));
+  const unitSalePrice = resolveImportedUnitSalePrice(row, quantity, {
+    lineTotalKeys: ["소비자가", "판매단가", "판매금액"],
+  });
 
   return {
     lineId: buildLineId({
@@ -197,8 +232,9 @@ function mapBrightsoundCompactRow(
 
   const modelCode = pickString(row, "상품명(관리용)");
   const quantity = Math.max(1, Math.round(pickNumber(row, "수량")));
-  const unitSalePrice = Math.max(0, Math.round(pickNumber(row, "상품구매금액")));
-  if (!modelCode && unitSalePrice <= 0) return null;
+  const lineSaleTotal = pickPresentNumber(row, ["상품구매금액"]) ?? 0;
+  const unitSalePrice = unitPriceFromInclusiveTotal(lineSaleTotal, quantity);
+  if (!modelCode && lineSaleTotal <= 0) return null;
 
   const addressCity = pickString(row, "수령인 시/군/도시(영문)");
   const addressDetail = pickString(row, "수령인 상세 주소");
@@ -210,7 +246,7 @@ function mapBrightsoundCompactRow(
       orderNo,
       productNo: modelCode,
       sellerProductCode: modelCode,
-      productOption: `${quantity}|${unitSalePrice}`,
+      productOption: `${quantity}|${lineSaleTotal}`,
     }),
     importFormat: "brightsound",
     mallName: "Brightsound",
@@ -255,7 +291,10 @@ function mapBrightsoundRow(row: Record<string, unknown>): ParsedCafe24OrderRow |
     productNameWithOption,
   );
   const quantity = Math.max(1, Math.round(pickNumber(row, "수량")));
-  const unitSalePrice = Math.max(0, Math.round(pickNumber(row, "판매가")));
+  const unitSalePrice = resolveImportedUnitSalePrice(row, quantity, {
+    lineTotalKeys: ["상품구매금액"],
+    unitKeys: ["판매가"],
+  });
   const addressBase = pickString(row, "수령인 주소");
   const addressDetail = pickString(row, "수령인 상세 주소");
   const customerAddress = [addressBase, addressDetail].filter(Boolean).join(" ");
@@ -301,7 +340,10 @@ function mapCafe24Row(row: Record<string, unknown>): ParsedCafe24OrderRow | null
   const productOption = pickString(row, "옵션");
   const sellerProductCode = pickString(row, "자체품목코드");
   const quantity = Math.max(1, Math.round(pickNumber(row, "수량")));
-  const unitSalePrice = Math.max(0, Math.round(pickNumber(row, "판매가")));
+  const unitSalePrice = resolveImportedUnitSalePrice(row, quantity, {
+    lineTotalKeys: ["상품구매금액"],
+    unitKeys: ["판매가"],
+  });
 
   return {
     lineId: buildLineId({
