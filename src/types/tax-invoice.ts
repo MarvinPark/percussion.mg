@@ -1,5 +1,7 @@
 export type TaxInvoicePurposeType = "영수" | "청구";
 
+export type TaxInvoiceModifyCode = 3 | 4 | 6;
+
 export type TaxInvoiceDetailItem = {
   name: string;
   supply_cost: number;
@@ -29,6 +31,9 @@ export type TaxInvoiceIssue = {
   popbill_state: string | null;
   cancelled_at: string | null;
   cancel_memo: string | null;
+  original_issue_id: string | null;
+  modify_code: TaxInvoiceModifyCode | null;
+  org_nts_confirm_num: string | null;
   issued_by_user_id: string | null;
   issued_by_name: string | null;
   is_test: boolean;

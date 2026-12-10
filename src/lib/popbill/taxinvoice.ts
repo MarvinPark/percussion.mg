@@ -16,6 +16,7 @@ import {
   splitVatInclusive,
   type TaxInvoiceDetailLine,
 } from "@/lib/tax-invoice-calculations";
+import { canCancelIssuedTaxInvoice } from "@/lib/tax-invoice-modify";
 
 export type PopbillTaxinvoicePayload = {
   writeDate: string;
@@ -55,6 +56,9 @@ export type PopbillTaxinvoicePayload = {
   invoiceeContactHP2?: string;
   invoiceeEmail2?: string;
   detailList: TaxInvoiceDetailLine[];
+  modifyCode?: number;
+  orgNTSConfirmNum?: string;
+  remark1?: string;
 };
 
 export type PopbillTaxinvoiceDetail = TaxInvoiceDetailLine;
@@ -281,12 +285,14 @@ export async function cancelPopbillTaxInvoice(mgtKey: string, memo: string) {
 }
 
 export function extractPopbillTaxInvoiceState(info: PopbillTaxInvoiceInfo) {
+  const code =
+    info.stateCode != null ? String(info.stateCode).match(/\d{3}/)?.[0] ?? "" : "";
   if (typeof info.state === "string" && info.state.trim()) {
-    return info.state.trim();
+    const text = info.state.trim();
+    if (code && !text.includes(code)) return `${text} (${code})`;
+    return text;
   }
-  if (info.stateCode != null) {
-    return String(info.stateCode);
-  }
+  if (code) return code;
   return null;
 }
 
@@ -296,14 +302,21 @@ export function extractPopbillNtsConfirmNum(info: PopbillTaxInvoiceInfo) {
 }
 
 export function canCancelPopbillTaxInvoice(
-  issue: { cancelled_at: string | null; popbill_state: string | null },
+  issue: {
+    cancelled_at: string | null;
+    popbill_state: string | null;
+    modify_code?: number | null;
+    original_issue_id?: string | null;
+  },
   info?: PopbillTaxInvoiceInfo | null,
 ) {
-  if (issue.cancelled_at) return false;
-  const state = info?.state ?? issue.popbill_state ?? "";
-  if (state.includes("취소")) return false;
-  if (state.includes("국세청") && state.includes("완료")) return false;
-  return true;
+  const liveState = extractPopbillTaxInvoiceState(info ?? {}) ?? issue.popbill_state;
+  return canCancelIssuedTaxInvoice({
+    cancelled_at: issue.cancelled_at,
+    popbill_state: liveState,
+    modify_code: issue.modify_code ?? null,
+    original_issue_id: issue.original_issue_id ?? null,
+  });
 }
 
 export async function resolveInvoicePartnerContext(

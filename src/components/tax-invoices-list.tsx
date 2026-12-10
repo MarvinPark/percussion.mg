@@ -9,6 +9,7 @@ import TablePagination from "@/components/table-pagination";
 import TaxInvoiceDetailDialog from "@/components/tax-invoice-detail-dialog";
 import { formatKRW } from "@/lib/sales-calculator";
 import { formatTaxInvoiceDateLabel } from "@/lib/tax-invoice-issues";
+import { taxInvoiceIssueStatusLabel } from "@/lib/tax-invoice-modify";
 import {
   loadTaxInvoicesPageSize,
   saveTaxInvoicesPageSize,
@@ -224,9 +225,7 @@ export default function TaxInvoicesList({
                       {issue.purpose_type}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-xs text-zinc-600 dark:text-zinc-400">
-                      {issue.cancelled_at
-                        ? "발행취소"
-                        : issue.popbill_state || "-"}
+                      {taxInvoiceIssueStatusLabel(issue)}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-zinc-700 dark:text-zinc-300">
                       {issue.issued_by_name || "-"}

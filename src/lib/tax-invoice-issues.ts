@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isTaxInvoiceModifyCode } from "@/lib/tax-invoice-modify";
 import type { TaxInvoiceIssue } from "@/types/tax-invoice";
 
 export function mapTaxInvoiceIssueRow(
@@ -34,8 +35,16 @@ export function mapTaxInvoiceIssueRow(
     popbill_state: (row.popbill_state as string | null) ?? null,
     cancelled_at: (row.cancelled_at as string | null) ?? null,
     cancel_memo: (row.cancel_memo as string | null) ?? null,
+    original_issue_id: (row.original_issue_id as string | null) ?? null,
+    modify_code: parseModifyCode(row.modify_code),
+    org_nts_confirm_num: (row.org_nts_confirm_num as string | null) ?? null,
     created_at: String(row.created_at ?? ""),
   };
+}
+
+function parseModifyCode(value: unknown): TaxInvoiceIssue["modify_code"] {
+  const code = Number(value);
+  return isTaxInvoiceModifyCode(code) ? code : null;
 }
 
 function parseDetailItems(value: unknown): TaxInvoiceIssue["detail_items"] {
@@ -73,17 +82,28 @@ export async function fetchTaxInvoiceIssues(
 
 /** 취소되지 않은 세금계산서에 포함된 매출 ID */
 export async function fetchActiveInvoicedSaleIds(supabase: SupabaseClient) {
-  const { data, error } = await supabase
+  const selected = await supabase
     .from("tax_invoice_issues")
-    .select("sale_ids")
+    .select("sale_ids, original_issue_id, modify_code")
     .is("cancelled_at", null);
 
-  if (error) {
-    return { saleIds: [] as string[], error: error.message };
+  const fallback =
+    selected.error && /original_issue_id|modify_code/.test(selected.error.message)
+      ? await supabase
+          .from("tax_invoice_issues")
+          .select("sale_ids")
+          .is("cancelled_at", null)
+      : null;
+
+  const result = fallback ?? selected;
+  if (result.error) {
+    return { saleIds: [] as string[], error: result.error.message };
   }
 
   const saleIds = new Set<string>();
-  for (const row of data ?? []) {
+  for (const row of result.data ?? []) {
+    if ("original_issue_id" in row && row.original_issue_id) continue;
+    if ("modify_code" in row && row.modify_code) continue;
     const ids = row.sale_ids;
     if (!Array.isArray(ids)) continue;
     for (const id of ids) {

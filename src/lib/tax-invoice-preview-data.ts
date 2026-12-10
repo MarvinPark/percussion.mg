@@ -5,6 +5,7 @@ import {
 import { isoDateToPopbillDate } from "@/lib/tax-invoice-dates";
 import { TAX_INVOICE_SUPPLIER_EMAIL } from "@/lib/tax-invoice-supplier-email";
 import type { BusinessPartner } from "@/types/business-partner";
+import { taxInvoiceModifyLabel } from "@/lib/tax-invoice-modify";
 import type { TaxInvoiceIssue, TaxInvoicePurposeType } from "@/types/tax-invoice";
 import { SUPPLIER_INFO } from "@/types/quote";
 
@@ -247,8 +248,8 @@ export function buildTaxInvoicePreviewDataFromIssue(
       ),
       name: item.name,
       spec: "",
-      qty: "1",
-      unitCost: item.supply_cost,
+      qty: item.supply_cost < 0 ? "-1" : "1",
+      unitCost: Math.abs(item.supply_cost),
       supplyCost: item.supply_cost,
       tax: item.tax_amount,
       remark: "",
@@ -256,6 +257,20 @@ export function buildTaxInvoicePreviewDataFromIssue(
   }
 
   preview.approvalNumber = issue.nts_confirm_num?.trim() || "";
+  if (issue.total_amount < 0) {
+    preview.supplyCostTotal = issue.supply_cost;
+    preview.taxTotal = issue.tax_amount;
+    preview.totalAmount = issue.total_amount;
+  }
+  if (issue.modify_code) {
+    const reason = taxInvoiceModifyLabel(issue.modify_code);
+    const originalDate = issue.org_nts_confirm_num
+      ? `당초 승인번호 ${issue.org_nts_confirm_num}`
+      : "";
+    preview.remark = [reason ? `수정 ${reason}` : "수정세금계산서", originalDate]
+      .filter(Boolean)
+      .join(" · ");
+  }
 
   return preview;
 }

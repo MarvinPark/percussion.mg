@@ -6,13 +6,21 @@ import {
   deleteTaxInvoiceIssue,
   getTaxInvoiceIssuePartner,
   getTaxInvoicePdfUrl,
+  refreshTaxInvoicePopbillState,
 } from "@/app/(main)/sales/invoice-actions";
+import TaxInvoiceModifyDialog from "@/components/tax-invoice-modify-dialog";
 import TaxInvoicePreview from "@/components/tax-invoice-preview";
 import TaxInvoicePreviewActions from "@/components/tax-invoice-preview-actions";
 import { formatKRW } from "@/lib/sales-calculator";
 import { buildTaxInvoicePreviewDataFromIssue } from "@/lib/tax-invoice-preview-data";
 import { taxInvoicePreviewFrameClassName } from "@/lib/tax-invoice-preview-layout";
 import { formatTaxInvoiceDateLabel } from "@/lib/tax-invoice-issues";
+import {
+  canCancelIssuedTaxInvoice,
+  canIssueModifiedTaxInvoice,
+  modifiedTaxInvoiceWaitMessage,
+  popbillStateLabel,
+} from "@/lib/tax-invoice-modify";
 import type { BusinessPartner } from "@/types/business-partner";
 import type { TaxInvoiceIssue } from "@/types/tax-invoice";
 
@@ -32,11 +40,31 @@ export default function TaxInvoiceDetailDialog({
   onClose,
   onUpdated,
 }: TaxInvoiceDetailDialogProps) {
+  const [currentIssue, setCurrentIssue] = useState(issue);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [partner, setPartner] = useState<BusinessPartner | null>(null);
+  const [showModify, setShowModify] = useState(false);
   const [isCancelling, startCancel] = useTransition();
   const [isDeleting, startDelete] = useTransition();
+
+  useEffect(() => {
+    setCurrentIssue(issue);
+  }, [issue]);
+
+  useEffect(() => {
+    if (!canManageSales || issue.is_test || issue.cancelled_at) return;
+
+    let cancelled = false;
+    void refreshTaxInvoicePopbillState({ issueId: issue.id }).then((result) => {
+      if (cancelled || !("issue" in result) || !result.issue) return;
+      setCurrentIssue(result.issue);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canManageSales, issue.id, issue.is_test, issue.cancelled_at]);
 
   useEffect(() => {
     if (!issue.partner_id) {
@@ -57,18 +85,17 @@ export default function TaxInvoiceDetailDialog({
   }, [issue.partner_id]);
 
   const previewData = useMemo(
-    () => buildTaxInvoicePreviewDataFromIssue(issue, partner),
-    [issue, partner],
+    () => buildTaxInvoicePreviewDataFromIssue(currentIssue, partner),
+    [currentIssue, partner],
   );
 
-  const isCancelled = Boolean(issue.cancelled_at);
+  const isCancelled = Boolean(currentIssue.cancelled_at);
   const canCancel =
-    canManageSales &&
-    !issue.is_test &&
-    !isCancelled &&
-    !issue.popbill_state?.includes("취소") &&
-    !issue.popbill_state?.includes("국세청");
-  const canDelete = canManageSales && issue.is_test;
+    canManageSales && !currentIssue.is_test && canCancelIssuedTaxInvoice(currentIssue);
+  const canModify =
+    canManageSales && !currentIssue.is_test && canIssueModifiedTaxInvoice(currentIssue);
+  const waitMessage = modifiedTaxInvoiceWaitMessage(currentIssue);
+  const canDelete = canManageSales && currentIssue.is_test;
 
   function handleCancel() {
     const confirmed = window.confirm(
@@ -79,7 +106,7 @@ export default function TaxInvoiceDetailDialog({
     setActionError(null);
     setActionMessage(null);
     startCancel(async () => {
-      const result = await cancelTaxInvoiceIssue({ issueId: issue.id });
+      const result = await cancelTaxInvoiceIssue({ issueId: currentIssue.id });
       if ("error" in result) {
         setActionError(result.error ?? "발행 취소에 실패했습니다.");
         return;
@@ -98,7 +125,7 @@ export default function TaxInvoiceDetailDialog({
     setActionError(null);
     setActionMessage(null);
     startDelete(async () => {
-      const result = await deleteTaxInvoiceIssue({ issueId: issue.id });
+      const result = await deleteTaxInvoiceIssue({ issueId: currentIssue.id });
       if ("error" in result) {
         setActionError(result.error ?? "삭제에 실패했습니다.");
         return;
@@ -124,18 +151,20 @@ export default function TaxInvoiceDetailDialog({
               세금계산서 상세
             </h2>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              {issue.partner_name} · {formatKRW(issue.total_amount)}원 ·{" "}
-              {formatTaxInvoiceDateLabel(issue.write_date)}
+              {currentIssue.partner_name} · {formatKRW(currentIssue.total_amount)}원 ·{" "}
+              {formatTaxInvoiceDateLabel(currentIssue.write_date)}
             </p>
-            {issue.popbill_state ? (
+            {currentIssue.popbill_state ? (
               <p className="mt-1 text-xs text-zinc-500">
-                Popbill 상태: {issue.popbill_state}
-                {issue.nts_confirm_num ? ` · 승인번호 ${issue.nts_confirm_num}` : ""}
+                Popbill 상태: {popbillStateLabel(currentIssue.popbill_state)}
+                {currentIssue.nts_confirm_num
+                  ? ` · 승인번호 ${currentIssue.nts_confirm_num}`
+                  : ""}
               </p>
             ) : null}
             {isCancelled ? (
               <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-300">
-                취소됨 {issue.cancel_memo ? `(${issue.cancel_memo})` : ""}
+                취소됨 {currentIssue.cancel_memo ? `(${currentIssue.cancel_memo})` : ""}
               </p>
             ) : null}
           </div>
@@ -150,9 +179,9 @@ export default function TaxInvoiceDetailDialog({
           </div>
 
           <TaxInvoicePreviewActions
-            fileBaseName={`tax-invoice-${issue.mgt_key}`}
+            fileBaseName={`tax-invoice-${currentIssue.mgt_key}`}
             onPopbillPdfDownload={async () => {
-              const result = await getTaxInvoicePdfUrl({ mgtKey: issue.mgt_key });
+              const result = await getTaxInvoicePdfUrl({ mgtKey: currentIssue.mgt_key });
               if ("error" in result) return { error: result.error ?? "PDF URL을 가져오지 못했습니다." };
               return result.url;
             }}
@@ -172,16 +201,34 @@ export default function TaxInvoiceDetailDialog({
             </div>
           ) : null}
 
-          {canCancel ? (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={isCancelling}
-                className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
-              >
-                {isCancelling ? "취소 중…" : "발행 취소"}
-              </button>
+          {waitMessage ? (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">{waitMessage}</p>
+          ) : null}
+
+          {canCancel || canModify ? (
+            <div className="flex justify-end gap-2">
+              {canModify ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionError(null);
+                    setShowModify(true);
+                  }}
+                  className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+                >
+                  수정세금계산서
+                </button>
+              ) : null}
+              {canCancel ? (
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={isCancelling}
+                  className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-900 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900"
+                >
+                  {isCancelling ? "취소 중…" : "발행 취소"}
+                </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -193,6 +240,22 @@ export default function TaxInvoiceDetailDialog({
           ) : null}
         </div>
       </div>
+      {showModify ? (
+        <TaxInvoiceModifyDialog
+          issue={currentIssue}
+          onClose={() => setShowModify(false)}
+          onIssued={(message) => {
+            setShowModify(false);
+            setActionMessage(message);
+            setCurrentIssue((prev) => ({
+              ...prev,
+              cancelled_at: new Date().toISOString(),
+              cancel_memo: "수정세금계산서",
+            }));
+            onUpdated?.();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
