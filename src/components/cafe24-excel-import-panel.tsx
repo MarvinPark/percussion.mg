@@ -717,65 +717,67 @@ export default function Cafe24ExcelImportPanel({
             </a>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
-            <label className="min-w-[12rem] flex-1 text-sm">
-              <span className="mb-1 block font-medium text-zinc-700 dark:text-zinc-300">
-                기본 결제방식
-              </span>
-              <PaymentMethodCombobox
-                paymentMethods={paymentMethods}
-                value={bulkPaymentMethodId}
-                onChange={setBulkPaymentMethodId}
-                className={`${compactSelectClass} w-36 sm:w-40`}
-                placeholder="결제방식 검색"
-                showFeeInLabel
-              />
-            </label>
-            <button
-              type="button"
-              onClick={handleApplyBulkPaymentMethod}
-              disabled={!bulkPaymentMethodId || items.length === 0}
-              className={buttonClass}
-            >
-              모든 행에 적용
-            </button>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              각 행에서 결제방식을 개별 선택할 수도 있습니다.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
-            <label className="text-sm">
-              <span className="mb-1 block font-medium text-zinc-700 dark:text-zinc-300">
-                기본 출고지
-              </span>
-              <select
-                value={bulkFulfillmentLocation}
-                onChange={(event) =>
-                  setBulkFulfillmentLocation(
-                    event.target.value as FulfillmentLocation,
-                  )
-                }
-                className={`${compactSelectClass} min-w-[6rem]`}
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
+              <label className="min-w-[12rem] flex-1 text-sm">
+                <span className="mb-1 block font-medium text-zinc-700 dark:text-zinc-300">
+                  기본 결제방식
+                </span>
+                <PaymentMethodCombobox
+                  paymentMethods={paymentMethods}
+                  value={bulkPaymentMethodId}
+                  onChange={setBulkPaymentMethodId}
+                  className={`${compactSelectClass} w-36 sm:w-40`}
+                  placeholder="결제방식 검색"
+                  showFeeInLabel
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleApplyBulkPaymentMethod}
+                disabled={!bulkPaymentMethodId || items.length === 0}
+                className={buttonClass}
               >
-                {FULFILLMENT_LOCATIONS.map((location) => (
-                  <option key={location} value={location}>
-                    {location}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={handleApplyBulkFulfillmentLocation}
-              disabled={items.length === 0}
-              className={buttonClass}
-            >
-              모든 행에 적용
-            </button>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              각 행에서 출고지를 개별 선택할 수도 있습니다.
-            </p>
+                모든 행에 적용
+              </button>
+              <p className="basis-full text-xs text-zinc-500 dark:text-zinc-400">
+                각 행에서 결제방식을 개별 선택할 수도 있습니다.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
+              <label className="text-sm">
+                <span className="mb-1 block font-medium text-zinc-700 dark:text-zinc-300">
+                  기본 출고지
+                </span>
+                <select
+                  value={bulkFulfillmentLocation}
+                  onChange={(event) =>
+                    setBulkFulfillmentLocation(
+                      event.target.value as FulfillmentLocation,
+                    )
+                  }
+                  className={`${compactSelectClass} min-w-[6rem]`}
+                >
+                  {FULFILLMENT_LOCATIONS.map((location) => (
+                    <option key={location} value={location}>
+                      {location}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={handleApplyBulkFulfillmentLocation}
+                disabled={items.length === 0}
+                className={buttonClass}
+              >
+                모든 행에 적용
+              </button>
+              <p className="basis-full text-xs text-zinc-500 dark:text-zinc-400">
+                각 행에서 출고지를 개별 선택할 수도 있습니다.
+              </p>
+            </div>
           </div>
 
           <label className="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
