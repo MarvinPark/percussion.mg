@@ -196,6 +196,7 @@ export default function SaleForm({
     SaleStockApprovalItem[] | null
   >(null);
   const stockApprovalBypassRef = useRef(false);
+  const purchaseQuantitiesRef = useRef<number[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [state, formAction, isPending] = useActionState(
@@ -291,11 +292,17 @@ export default function SaleForm({
     const form = formRef.current;
     if (!form) return;
 
-    formAction(new FormData(form));
+    const formData = new FormData(form);
+    formData.set(
+      "purchase_quantities_json",
+      JSON.stringify(purchaseQuantitiesRef.current),
+    );
+    formAction(formData);
   }
 
   function attemptSubmitSaleForm() {
     if (!stockApprovalBypassRef.current) {
+      purchaseQuantitiesRef.current = [];
       const approvalItems = computeNegativeStockApprovals(
         buildStockApprovalLines(),
         nonStockCategories,
@@ -308,6 +315,19 @@ export default function SaleForm({
     }
 
     stockApprovalBypassRef.current = false;
+    submitSaleForm();
+  }
+
+  function handleStockApprovalConfirm(
+    inboundByLineId?: Record<string, number>,
+  ) {
+    purchaseQuantitiesRef.current = lines
+      .filter((line) => line.productId)
+      .map((line) =>
+        Math.max(0, Math.round(Number(inboundByLineId?.[line.id]) || 0)),
+      );
+    stockApprovalBypassRef.current = true;
+    setStockApprovalItems(null);
     submitSaleForm();
   }
 
@@ -1121,15 +1141,12 @@ export default function SaleForm({
       {stockApprovalItems ? (
         <SaleStockApprovalDialog
           title="마이너스 재고 승인"
-          description="매장 출고 시 재고가 부족합니다. 품목별 재고를 확인한 뒤 진행해 주세요."
+          description="매장 출고 시 재고가 부족합니다. 입고 수량을 입력하거나, 그대로 승인하면 마이너스 재고로 등록됩니다."
           items={stockApprovalItems}
           confirmLabel="승인 후 등록"
           isPending={isSubmitting}
-          onConfirm={() => {
-            stockApprovalBypassRef.current = true;
-            setStockApprovalItems(null);
-            submitSaleForm();
-          }}
+          enableInboundQuantityInput
+          onConfirm={handleStockApprovalConfirm}
           onCancel={() => {
             if (!isSubmitting) setStockApprovalItems(null);
           }}

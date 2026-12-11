@@ -114,7 +114,7 @@ export default function SaleStockApprovalDialog({
 
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
           {enableInboundQuantityInput
-            ? "매장 출고 후 재고가 부족합니다. 입고 수량을 입력하면 출고 후 예상 재고가 바로 갱신됩니다. 그대로 진행하면 마이너스 재고로 매출 전환됩니다."
+            ? "매장 출고 후 재고가 부족합니다. 입고 수량을 입력하면 출고 후 예상 재고가 바로 갱신됩니다. 비워두면 입고 없이 진행하고, 재고는 마이너스가 될 수 있습니다."
             : "매장 출고 후 재고가 0 미만이 됩니다. 품목별 현재 재고와 출고 후 예상 재고를 확인한 뒤 진행해 주세요."}
         </div>
 
