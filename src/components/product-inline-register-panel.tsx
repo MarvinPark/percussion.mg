@@ -111,7 +111,7 @@ export default function ProductInlineRegisterPanel({
   }
 
   return (
-    <div className="relative z-30 border-b border-zinc-200 bg-emerald-50/30 px-3 py-2 dark:border-zinc-700 dark:bg-emerald-950/10">
+    <div className="relative z-40 border-b border-zinc-200 bg-emerald-50/30 px-3 py-2 dark:border-zinc-700 dark:bg-emerald-950/10">
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-2">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[5rem] flex-1">
