@@ -75,12 +75,16 @@ export default function ProductFieldSuggestInput({
         onCompositionStart={() => {
           isComposingRef.current = true;
         }}
-        onCompositionEnd={() => {
+        onCompositionEnd={(event) => {
           isComposingRef.current = false;
+          const nextValue = event.currentTarget.value;
+          onChange(nextValue);
+          setOpen(nextValue.trim().length > 0);
         }}
         onChange={(event) => {
-          onChange(event.target.value);
-          if (!isComposingRef.current) setOpen(true);
+          const nextValue = event.target.value;
+          onChange(nextValue);
+          setOpen(nextValue.trim().length > 0);
         }}
         onFocus={() => {
           if (value.trim()) setOpen(true);
