@@ -217,6 +217,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
             brandFilter={brandFilter}
             filterCategories={filterOptions.categories}
             filterOptionRows={filterOptions.rows}
+            fieldSuggestions={filterOptions.suggestions}
             pageSize={pageSize}
             sort={sort}
             readOnly={!canManageProducts}

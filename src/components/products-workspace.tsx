@@ -14,6 +14,7 @@ import ProductsList from "@/components/products-list";
 import type { ProductReservationsByProductId } from "@/lib/product-reservations";
 import type { ProductListSort, ProductSortColumn } from "@/lib/product-list-sort";
 import type { ProductPageSize } from "@/lib/product-list-loader";
+import type { ProductRegisterFieldSuggestions } from "@/lib/product-list-scope-filters";
 import type { Product } from "@/types/product";
 
 const toolbarButtonClass =
@@ -46,6 +47,7 @@ type ProductsWorkspaceProps = {
   onSortColumn: (column: ProductSortColumn) => void;
   emptyMessage?: string;
   onProductRegistered?: (productId: string) => void;
+  fieldSuggestions?: ProductRegisterFieldSuggestions;
   onReloadList?: () => void;
   onProductsDeleted?: (deletedIds: string[]) => void;
   onProductFieldSaved?: (
@@ -73,6 +75,7 @@ export default function ProductsWorkspace({
   onSortColumn,
   emptyMessage,
   onProductRegistered,
+  fieldSuggestions,
   onReloadList,
   onProductsDeleted,
   onProductFieldSaved,
@@ -329,6 +332,7 @@ export default function ProductsWorkspace({
         isDuplicating={isDuplicating}
         emptyMessage={emptyMessage}
         onProductRegistered={onProductRegistered}
+        fieldSuggestions={fieldSuggestions}
         onProductFieldSaved={onProductFieldSaved}
         pageSize={pageSize}
         onPageSizeChange={onPageSizeChange}

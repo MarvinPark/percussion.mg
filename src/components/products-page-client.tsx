@@ -8,6 +8,7 @@ import KeyStockFilterCombobox from "@/components/key-stock-filter-combobox";
 import ProductListSearch from "@/components/product-list-search";
 import ProductsWorkspace from "@/components/products-workspace";
 import type { KeyStockFilterOptionRow } from "@/lib/key-stock-loader";
+import type { ProductRegisterFieldSuggestions } from "@/lib/product-list-scope-filters";
 import type {
   ProductListStats,
   ProductPageSize,
@@ -105,6 +106,7 @@ type ProductsPageClientProps = {
   brandFilter: string;
   filterCategories: string[];
   filterOptionRows: KeyStockFilterOptionRow[];
+  fieldSuggestions: ProductRegisterFieldSuggestions;
   pageSize: ProductPageSize;
   sort: ProductListSort;
   readOnly?: boolean;
@@ -123,6 +125,7 @@ export default function ProductsPageClient({
   brandFilter: initialBrandFilter,
   filterCategories,
   filterOptionRows,
+  fieldSuggestions,
   pageSize: initialPageSize,
   sort: initialSort,
   readOnly = false,
@@ -550,6 +553,7 @@ export default function ProductsPageClient({
               : undefined
           }
           onProductRegistered={handleProductRegistered}
+          fieldSuggestions={fieldSuggestions}
           onReloadList={reloadList}
           onProductsDeleted={handleProductsDeleted}
           onProductFieldSaved={handleProductFieldSaved}

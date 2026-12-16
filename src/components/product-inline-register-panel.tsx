@@ -1,8 +1,13 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createProductInlineList } from "@/app/(main)/products/actions";
 import PriceInput from "@/components/price-input";
+import ProductFieldSuggestInput from "@/components/product-field-suggest-input";
+import {
+  EMPTY_PRODUCT_REGISTER_FIELD_SUGGESTIONS,
+  type ProductRegisterFieldSuggestions,
+} from "@/lib/product-list-scope-filters";
 
 const fieldClass =
   "h-[26px] w-full min-w-0 rounded border border-zinc-300 bg-white px-2 text-[11px] leading-none text-zinc-900 outline-none focus:border-blue-500 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100";
@@ -17,9 +22,21 @@ const submitButtonClass =
   "inline-flex h-[26px] shrink-0 items-center justify-center rounded border border-blue-600 bg-blue-600 px-2 text-[11px] leading-none font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-blue-500 dark:bg-blue-500";
 
 type ProductInlineRegisterPanelProps = {
+  suggestions?: ProductRegisterFieldSuggestions;
   onOpenPopup: () => void;
   onRegistered?: (productId: string) => void;
 };
+
+function mergeSuggestion(options: string[], value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return options;
+  if (options.some((option) => option.toLowerCase() === trimmed.toLowerCase())) {
+    return options;
+  }
+  return [...options, trimmed].sort((left, right) =>
+    left.localeCompare(right, "ko"),
+  );
+}
 
 const EMPTY_FORM = {
   supplier: "",
@@ -35,13 +52,19 @@ const EMPTY_FORM = {
 };
 
 export default function ProductInlineRegisterPanel({
+  suggestions = EMPTY_PRODUCT_REGISTER_FIELD_SUGGESTIONS,
   onOpenPopup,
   onRegistered,
 }: ProductInlineRegisterPanelProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [fieldSuggestions, setFieldSuggestions] = useState(suggestions);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setFieldSuggestions(suggestions);
+  }, [suggestions]);
 
   function updateField<K extends keyof typeof form>(
     key: K,
@@ -74,6 +97,11 @@ export default function ProductInlineRegisterPanel({
         return;
       }
 
+      setFieldSuggestions((current) => ({
+        suppliers: mergeSuggestion(current.suppliers, form.supplier),
+        categories: mergeSuggestion(current.categories, form.category),
+        brands: mergeSuggestion(current.brands, form.brand),
+      }));
       setForm(EMPTY_FORM);
       formRef.current?.reset();
       if (result.productId) {
@@ -83,37 +111,43 @@ export default function ProductInlineRegisterPanel({
   }
 
   return (
-    <div className="border-b border-zinc-200 bg-emerald-50/30 px-3 py-2 dark:border-zinc-700 dark:bg-emerald-950/10">
+    <div className="relative z-30 border-b border-zinc-200 bg-emerald-50/30 px-3 py-2 dark:border-zinc-700 dark:bg-emerald-950/10">
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-2">
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[5rem] flex-1">
             <label className={labelClass}>
               공급처 <span className="text-red-500">*</span>
             </label>
-            <input
+            <ProductFieldSuggestInput
               required
               value={form.supplier}
-              onChange={(event) => updateField("supplier", event.target.value)}
+              options={fieldSuggestions.suppliers}
+              onChange={(value) => updateField("supplier", value)}
               className={fieldClass}
               placeholder="공급처"
+              ariaLabel="공급처"
             />
           </div>
           <div className="min-w-[4.5rem] flex-1">
             <label className={labelClass}>품목</label>
-            <input
+            <ProductFieldSuggestInput
               value={form.category}
-              onChange={(event) => updateField("category", event.target.value)}
+              options={fieldSuggestions.categories}
+              onChange={(value) => updateField("category", value)}
               className={fieldClass}
               placeholder="품목"
+              ariaLabel="품목"
             />
           </div>
           <div className="min-w-[4.5rem] flex-1">
             <label className={labelClass}>브랜드</label>
-            <input
+            <ProductFieldSuggestInput
               value={form.brand}
-              onChange={(event) => updateField("brand", event.target.value)}
+              options={fieldSuggestions.brands}
+              onChange={(value) => updateField("brand", value)}
               className={fieldClass}
               placeholder="브랜드"
+              ariaLabel="브랜드"
             />
           </div>
           <div className="min-w-[7rem] flex-[1.4]">

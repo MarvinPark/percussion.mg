@@ -10,6 +10,7 @@ import ResizableHeaderCell from "@/components/resizable-header-cell";
 import TablePageSizeSelect from "@/components/table-page-size-select";
 import TableRowSizeControl from "@/components/table-row-size-control";
 import ProductInlineRegisterPanel from "@/components/product-inline-register-panel";
+import type { ProductRegisterFieldSuggestions } from "@/lib/product-list-scope-filters";
 import InlineProductCreateModal from "@/components/inline-product-create-modal";
 import { useProductColumnOrder } from "@/hooks/use-product-column-order";
 import { useProductColumnWidths } from "@/hooks/use-product-column-widths";
@@ -103,6 +104,7 @@ type ProductsListProps = {
   onSortColumn: (column: ProductSortColumn) => void;
   emptyMessage?: string;
   onProductRegistered?: (productId: string) => void;
+  fieldSuggestions?: ProductRegisterFieldSuggestions;
   onProductFieldSaved?: (
     productId: string,
     field: ProductInlineField,
@@ -418,6 +420,7 @@ export default function ProductsList({
   onSortColumn,
   emptyMessage,
   onProductRegistered,
+  fieldSuggestions,
   onProductFieldSaved,
   pageSize,
   onPageSizeChange,
@@ -1142,6 +1145,7 @@ export default function ProductsList({
           </div>
           {!readOnly ? (
             <ProductInlineRegisterPanel
+              suggestions={fieldSuggestions}
               onOpenPopup={() => setRegisterModalOpen(true)}
               onRegistered={(productId) => {
                 onProductRegistered?.(productId);

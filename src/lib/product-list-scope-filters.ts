@@ -63,19 +63,46 @@ export function applyProductListScopeFilters(
   return builder;
 }
 
+export type ProductRegisterFieldSuggestions = {
+  suppliers: string[];
+  categories: string[];
+  brands: string[];
+};
+
+export const EMPTY_PRODUCT_REGISTER_FIELD_SUGGESTIONS: ProductRegisterFieldSuggestions =
+  {
+    suppliers: [],
+    categories: [],
+    brands: [],
+  };
+
+function uniqueSorted(values: Set<string>) {
+  return [...values].sort((left, right) => left.localeCompare(right, "ko"));
+}
+
 export async function fetchProductListFilterOptions(supabase: SupabaseClient) {
   const rows: KeyStockFilterOptionRow[] = [];
+  const suppliers = new Set<string>();
+  const categories = new Set<string>();
+  const brands = new Set<string>();
   let offset = 0;
 
   while (true) {
     const { data, error } = await supabase
       .from("products")
-      .select("category, brand")
+      .select("supplier, category, brand")
       .range(offset, offset + 999);
 
     if (error || !data?.length) break;
 
     for (const row of data) {
+      const supplier = row.supplier?.trim() ?? "";
+      const category = row.category?.trim() ?? "";
+      const brand = row.brand?.trim() ?? "";
+      if (supplier) suppliers.add(supplier);
+      if (category) categories.add(category);
+      if (brand) brands.add(brand);
+
       rows.push({
         category: normalizeCategory(row.category),
         brand: normalizeBrand(row.brand),
@@ -89,6 +116,11 @@ export async function fetchProductListFilterOptions(supabase: SupabaseClient) {
   return {
     categories: buildKeyStockCategoryOptions(rows),
     rows,
+    suggestions: {
+      suppliers: uniqueSorted(suppliers),
+      categories: uniqueSorted(categories),
+      brands: uniqueSorted(brands),
+    } satisfies ProductRegisterFieldSuggestions,
   };
 }
 
