@@ -104,7 +104,7 @@ export const QUOTE_SUPPLIER_BRAND_OPTIONS: {
 
 export const QUOTE_SUPPLIER_BRAND_LINES: Record<QuoteSupplierBrandKey, string> =
   {
-    percussion: " -퍼커션센터",
+    percussion: "퍼커션센터",
     church: " -우리교회악기",
   };
 
