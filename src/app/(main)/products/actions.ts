@@ -49,6 +49,11 @@ import { parseStockInText } from "@/lib/stock-in-text-parser";
 import { fetchNonStockCategoryNames } from "@/lib/non-stock-category-options";
 import { isNonStockServiceItem } from "@/lib/quote-fulfillment";
 import { findProductForStockInTextLookup } from "@/lib/stock-in-text-product-lookup";
+import {
+  EMPTY_PRODUCT_REGISTER_FIELD_SUGGESTIONS,
+  fetchProductListFilterOptions,
+  type ProductRegisterFieldSuggestions,
+} from "@/lib/product-list-scope-filters";
 import { createClient } from "@/lib/supabase/server";
 import { SALE_PRODUCT_OPTION_SELECT, type SaleProductOption } from "@/types/sale";
 import { revalidatePath } from "next/cache";
@@ -251,6 +256,16 @@ export async function createProduct(formData: FormData) {
 
 export async function createProductInlineList(formData: FormData) {
   return insertProductFromForm(formData);
+}
+
+export async function loadProductRegisterFieldSuggestions(): Promise<ProductRegisterFieldSuggestions> {
+  try {
+    const supabase = await createClient();
+    const { suggestions } = await fetchProductListFilterOptions(supabase);
+    return suggestions;
+  } catch {
+    return EMPTY_PRODUCT_REGISTER_FIELD_SUGGESTIONS;
+  }
 }
 
 export async function createProductFromFormAction(

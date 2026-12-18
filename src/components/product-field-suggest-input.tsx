@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 const MAX_RESULTS = 40;
 
 type ProductFieldSuggestInputProps = {
+  id?: string;
   value: string;
   options: string[];
   onChange: (value: string) => void;
@@ -15,6 +16,7 @@ type ProductFieldSuggestInputProps = {
 };
 
 export default function ProductFieldSuggestInput({
+  id,
   value,
   options,
   onChange,
@@ -62,8 +64,12 @@ export default function ProductFieldSuggestInput({
   const showList = open && matches.length > 0;
 
   return (
-    <div ref={containerRef} className="relative min-w-0">
+    <div
+      ref={containerRef}
+      className={`relative min-w-0 ${showList ? "z-20" : ""}`}
+    >
       <input
+        id={id}
         required={required}
         value={value}
         placeholder={placeholder}

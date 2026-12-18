@@ -1,4 +1,10 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { loadProductRegisterFieldSuggestions } from "@/app/(main)/products/actions";
 import PriceInput from "@/components/price-input";
+import ProductFieldSuggestInput from "@/components/product-field-suggest-input";
+import { EMPTY_PRODUCT_REGISTER_FIELD_SUGGESTIONS } from "@/lib/product-list-scope-filters";
 import { STOCK_LOCATIONS } from "@/lib/stock-locations";
 import type { Product } from "@/types/product";
 
@@ -34,6 +40,22 @@ export default function ProductCreateFields({
   const sku = product?.sku ?? defaultValues?.sku ?? "";
   const supplier = product?.supplier ?? defaultValues?.supplier ?? "";
   const brand = product?.brand ?? defaultValues?.brand ?? "";
+  const [supplierValue, setSupplierValue] = useState(supplier);
+  const [categoryValue, setCategoryValue] = useState(product?.category ?? "");
+  const [brandValue, setBrandValue] = useState(brand);
+  const [suggestions, setSuggestions] = useState(
+    EMPTY_PRODUCT_REGISTER_FIELD_SUGGESTIONS,
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadProductRegisterFieldSuggestions().then((result) => {
+      if (!cancelled) setSuggestions(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <>
@@ -47,26 +69,32 @@ export default function ProductCreateFields({
             <label htmlFor="supplier" className={productCreateLabelClass}>
               공급처 <span className="text-red-500">*</span>
             </label>
-            <input
+            <input type="hidden" name="supplier" value={supplierValue} />
+            <ProductFieldSuggestInput
               id="supplier"
-              name="supplier"
               required
-              defaultValue={supplier}
+              value={supplierValue}
+              options={suggestions.suppliers}
+              onChange={setSupplierValue}
               placeholder="예: A사, B사"
               className={productCreateInputClass}
+              ariaLabel="공급처"
             />
           </div>
 
           <div>
             <label htmlFor="category" className={productCreateLabelClass}>
-              카테고리
+              품목
             </label>
-            <input
+            <input type="hidden" name="category" value={categoryValue} />
+            <ProductFieldSuggestInput
               id="category"
-              name="category"
-              defaultValue={product?.category ?? ""}
+              value={categoryValue}
+              options={suggestions.categories}
+              onChange={setCategoryValue}
               placeholder="예: 일렉기타"
               className={productCreateInputClass}
+              ariaLabel="품목"
             />
           </div>
 
@@ -74,12 +102,15 @@ export default function ProductCreateFields({
             <label htmlFor="brand" className={productCreateLabelClass}>
               브랜드
             </label>
-            <input
+            <input type="hidden" name="brand" value={brandValue} />
+            <ProductFieldSuggestInput
               id="brand"
-              name="brand"
-              defaultValue={brand}
+              value={brandValue}
+              options={suggestions.brands}
+              onChange={setBrandValue}
               placeholder="예: Fender"
               className={productCreateInputClass}
+              ariaLabel="브랜드"
             />
           </div>
 
