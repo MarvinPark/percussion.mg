@@ -6,11 +6,13 @@ import { createPortal } from "react-dom";
 type BlockingLoadingOverlayProps = {
   open: boolean;
   message?: string;
+  subMessage?: string;
 };
 
 export default function BlockingLoadingOverlay({
   open,
   message = "처리 중...",
+  subMessage = "완료될 때까지 다른 작업을 할 수 없습니다.",
 }: BlockingLoadingOverlayProps) {
   const [portalReady, setPortalReady] = useState(false);
 
@@ -48,7 +50,7 @@ export default function BlockingLoadingOverlay({
           {message}
         </p>
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          완료될 때까지 다른 작업을 할 수 없습니다.
+          {subMessage}
         </p>
       </div>
     </div>,

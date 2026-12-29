@@ -198,6 +198,8 @@ export default function SaleForm({
   const stockApprovalBypassRef = useRef(false);
   const purchaseQuantitiesRef = useRef<number[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
+  const saleSubmitInFlightRef = useRef(false);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const [state, formAction, isPending] = useActionState(
     async (_prev: { error?: string; success?: boolean } | null, formData: FormData) => {
@@ -309,6 +311,8 @@ export default function SaleForm({
       );
 
       if (approvalItems.length > 0) {
+        saleSubmitInFlightRef.current = false;
+        setIsRegistering(false);
         setStockApprovalItems(approvalItems);
         return;
       }
@@ -321,6 +325,10 @@ export default function SaleForm({
   function handleStockApprovalConfirm(
     inboundByLineId?: Record<string, number>,
   ) {
+    if (saleSubmitInFlightRef.current || isPending) return;
+
+    saleSubmitInFlightRef.current = true;
+    setIsRegistering(true);
     purchaseQuantitiesRef.current = lines
       .filter((line) => line.productId)
       .map((line) =>
@@ -336,6 +344,14 @@ export default function SaleForm({
     allowNavigation();
     router.replace("/sales");
   }, [allowNavigation, state?.success, router]);
+
+  useEffect(() => {
+    if (isPending) return;
+    if (state?.error) {
+      saleSubmitInFlightRef.current = false;
+      setIsRegistering(false);
+    }
+  }, [isPending, state?.error]);
 
   function updateLine(id: string, patch: Partial<SaleLineDraft>) {
     setLines((prev) =>
@@ -457,7 +473,7 @@ export default function SaleForm({
     );
   }
 
-  const isSubmitting = isPending;
+  const isSubmitting = isPending || isRegistering;
 
   return (
     <>
@@ -467,6 +483,10 @@ export default function SaleForm({
         onSubmit={(event) => {
           event.preventDefault();
 
+          if (saleSubmitInFlightRef.current || isPending || isRegistering) {
+            return;
+          }
+
           const validationError = validateSaleLines(lines);
           if (validationError) {
             setClientError(validationError);
@@ -474,6 +494,8 @@ export default function SaleForm({
           }
 
           setClientError(null);
+          saleSubmitInFlightRef.current = true;
+          setIsRegistering(true);
           attemptSubmitSaleForm();
         }}
         className="space-y-5"
@@ -1157,7 +1179,8 @@ export default function SaleForm({
 
       <BlockingLoadingOverlay
         open={isSubmitting}
-        message="매출 등록 중..."
+        message="매출 등록 중입니다"
+        subMessage="완료될 때까지 기다려 주세요. 같은 내용이 두 번 등록되지 않습니다."
       />
     </>
   );
